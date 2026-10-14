@@ -9,15 +9,8 @@ font-family = JetBrains Mono
 font-size = 15
 
 # Window
-window-padding = 15x15
 window-decoration = true
 background-opacity = 0.92
 
-# Appearance
-confirm-close-surface = false
-selection-foreground = default
-selection-background = #bcc0cc
-
 # Cursor
 cursor-style = block
-cursor-blink = true
