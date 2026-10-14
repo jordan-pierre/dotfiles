@@ -58,4 +58,4 @@ Machine-specific configuration can go in `~/.config/tmux/local.conf`, which is s
 
 ## Theming
 
-Uses Catppuccin color palette. Customize colors in the "Status Line" and "Pane Borders" sections.
+Uses Catppuccin Latte (light theme). Customize colors in the "Status Line" and "Pane Borders" sections of `tmux.conf`.
