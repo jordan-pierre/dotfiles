@@ -1,4 +1,4 @@
----IDE layout: neo-tree + editor inside Neovim; shell + Claude in WezTerm panes.
+---Neovim layout: neo-tree + editor + toggleterm; pane management done in terminal (tmux/wezterm).
 local M = {}
 
 M.term_shell_id = 1
@@ -16,98 +16,6 @@ local SKIP_FT = {
   ["Trouble"] = true,
   ["neominimap"] = true,
 }
-
-function M.in_wezterm()
-  local pane = vim.env.WEZTERM_PANE
-  return pane ~= nil and pane ~= ""
-end
-
-function M.wezterm_cli(args)
-  return vim.fn.system(vim.list_extend({ "wezterm", "cli" }, args))
-end
-
-function M.wezterm_list_panes()
-  if not M.in_wezterm() then
-    return nil
-  end
-  local raw = M.wezterm_cli({ "list", "--format", "json" })
-  if vim.v.shell_error ~= 0 or raw == "" then
-    return nil
-  end
-  local ok, data = pcall(vim.json.decode, raw)
-  if not ok then
-    return nil
-  end
-  return data
-end
-
-function M.current_tab_panes()
-  local cur = tonumber(vim.env.WEZTERM_PANE)
-  local all = M.wezterm_list_panes()
-  if not all or not cur then
-    return {}
-  end
-  local tab_id
-  for _, p in ipairs(all) do
-    if p.pane_id == cur then
-      tab_id = p.tab_id
-      break
-    end
-  end
-  if not tab_id then
-    return {}
-  end
-  local out = {}
-  for _, p in ipairs(all) do
-    if p.tab_id == tab_id then
-      out[#out + 1] = p
-    end
-  end
-  return out
-end
-
-function M.clear_wezterm_aux_panes()
-  if not M.in_wezterm() then
-    return
-  end
-  local cur = tonumber(vim.env.WEZTERM_PANE)
-  for _, p in ipairs(M.current_tab_panes()) do
-    if p.pane_id ~= cur then
-      M.wezterm_cli({ "kill-pane", "--pane-id", tostring(p.pane_id) })
-    end
-  end
-end
-
-function M.setup_wezterm_panes()
-  if not M.in_wezterm() then
-    return false
-  end
-
-  local tab_panes = M.current_tab_panes()
-  if #tab_panes >= 3 then
-    M.wezterm_cli({ "activate-pane", "--pane-id", vim.env.WEZTERM_PANE })
-    return true
-  end
-
-  local nvim_pane = vim.env.WEZTERM_PANE
-  local claude_pct = tostring(math.max(18, math.min(25, math.floor(100 * 28 / vim.o.columns))))
-
-  -- Right column: Claude shell (full height). Bottom-left: project shell under nvim only.
-  M.wezterm_cli({ "split-pane", "--pane-id", nvim_pane, "--right", "--percent", claude_pct })
-  M.wezterm_cli({ "split-pane", "--pane-id", nvim_pane, "--bottom", "--cells", "15" })
-  M.wezterm_cli({ "activate-pane", "--pane-id", nvim_pane })
-  return true
-end
-
-function M.reset_wezterm_panes()
-  if not M.in_wezterm() then
-    return
-  end
-  M.clear_wezterm_aux_panes()
-  vim.defer_fn(function()
-    M.setup_wezterm_panes()
-  end, 80)
-end
 
 function M.is_neotree_window(win)
   win = win or vim.api.nvim_get_current_win()
@@ -271,18 +179,10 @@ function M.toggle_terminal(id, direction, size, display_name)
 end
 
 function M.toggle_shell()
-  if M.in_wezterm() then
-    M.smart_focus("down")
-    return
-  end
   M.toggle_terminal(M.term_shell_id, "horizontal", 15, "Shell")
 end
 
 function M.toggle_claude()
-  if M.in_wezterm() then
-    M.smart_focus("right")
-    return
-  end
   M.toggle_terminal(
     M.term_claude_id,
     "vertical",
@@ -365,7 +265,6 @@ function M.apply_default_layout()
 
   vim.schedule(function()
     M.apply_nvim_layout()
-    M.reset_wezterm_panes()
   end)
 end
 

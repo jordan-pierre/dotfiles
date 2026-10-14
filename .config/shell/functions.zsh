@@ -242,6 +242,29 @@ serve() {
   python3 -m http.server "$port"
 }
 
+# Tmux Helpers
+# =========================
+
+# Quick IDE layout: splits current pane into 3-pane layout (nvim + shell + claude)
+# Usage: tmux_ide [path]  (default: current dir)
+tmux_ide() {
+  local path="${1:-.}"
+  # Right split: Claude/shell (vertical)
+  tmux split-window -h -c "$path"
+  # Bottom split: Shell under main (horizontal)
+  tmux select-pane -L
+  tmux split-window -v -c "$path" -s 15
+  # Focus back to main pane
+  tmux select-pane -U
+}
+
+# Launch nvim in 3-pane tmux layout
+nvim_ide() {
+  tmux_ide "$(pwd)"
+  tmux select-pane -L
+  nvim "$@"
+}
+
 # macOS: caffeinate wrappers (requires IS_MACOS, see setup / personal.env)
 # =========================
 if [[ "$IS_MACOS" == "true" ]]; then

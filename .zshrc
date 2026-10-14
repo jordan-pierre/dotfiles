@@ -102,8 +102,6 @@ export LESS='-R'  # Enable color and arrow key support in less
 if [[ "$IS_MACOS" == "true" ]]; then
     # macOS-specific paths and environment
     export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
-    PATH="$PATH:/Applications/WezTerm.app/Contents/MacOS"
-    export WEZTERM_SHELL_SKIP_ALL=1
     export PATH="$PATH:~/.lmstudio/bin"
 else
     # Linux-specific paths

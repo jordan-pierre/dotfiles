@@ -1,10 +1,8 @@
 -- bootstrap lazy.nvim, LazyVim and your plugins
 require("config.lazy")
 
--- Tell the WezTerm pane that we're nvim, so wezterm.lua's is_nvim_pane()
--- detects this pane reliably (rather than falling back to process-name sniffing).
--- Writes to /dev/tty (the controlling PTY) so the OSC reaches WezTerm
--- without fighting nvim's UI layer for stdout.
+-- For WezTerm: signal that this pane is nvim (used for pane detection).
+-- For Tmux/other multiplexers: this is a no-op, so it's safe to keep.
 if vim.env.WEZTERM_PANE and vim.env.WEZTERM_PANE ~= "" then
   vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
