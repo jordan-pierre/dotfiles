@@ -30,3 +30,6 @@ Thumbs.db
 
 # Claude config lives in the private claude-dotfiles repo
 .claude/
+
+# TPM plugins are separate git clones; setup.sh installs them
+.config/tmux/plugins/
