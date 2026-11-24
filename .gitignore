@@ -28,3 +28,5 @@ Thumbs.db
 .vscode/settings.json
 .idea/
 
+# Claude config lives in the private claude-dotfiles repo
+.claude/
