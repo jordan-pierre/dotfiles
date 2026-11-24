@@ -88,6 +88,13 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1   # activators never change the prompt
 eval "$(uv generate-shell-completion zsh)"
 eval "$(uvx --generate-shell-completion zsh)"
 
+# =========================
+# Tmux Auto-Start
+# =========================
+if command -v tmux &> /dev/null && [ -z "$TMUX" ]; then
+  tmux attach -t default || tmux new -s default
+fi
+
 # Use plain vi for git commit messages / amends so a running nvim IDE layout isn't disturbed
 export GIT_EDITOR=vi
 
@@ -141,6 +148,7 @@ alias top='btop'
 alias sysinfo='fastfetch'
 alias speed-test='cloudflare-speed-cli'
 alias tux='tuxedo'
+alias todo='tuxedo ~/Brain/tasks/todo.txt'
 
 # Other aliases
 # vim → single-pane Neovim; bare `nvim` keeps the 3-pane IDE layout; `vi` stays vi
