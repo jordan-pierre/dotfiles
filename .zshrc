@@ -21,6 +21,7 @@ source "${ZINIT_HOME}/zinit.zsh"
 # =========================
 zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-completions
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=245'  # mid gray; default fg=8 is unreadable on the cyberdream purple background
 zinit light zsh-users/zsh-autosuggestions
 zinit light Aloxaf/fzf-tab
 
