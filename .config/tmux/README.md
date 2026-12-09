@@ -58,4 +58,36 @@ Machine-specific configuration can go in `~/.config/tmux/local.conf`, which is s
 
 ## Theming
 
-Uses Catppuccin Latte (light theme). Customize colors in the "Status Line" and "Pane Borders" sections of `tmux.conf`.
+The status line and pane colors use Catppuccin Mocha hex values, set directly in the Colors section of `tmux.conf`. The `themes/` folder holds other tmux theme files that `tmux.conf` does not load.
+
+## Popup colors
+
+The border color of a popup shows what it acts on:
+
+- Blue: panes
+- Magenta: windows
+- Green: sessions
+
+The `prefix` + `,` window rename popup and the `prefix` + `C-w` window picker use magenta. The `prefix` + `C-s` session picker uses green. Popup colors are set with the `-S` option of each `display-popup` line in `tmux.conf`.
+
+## Design decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| vim-tmux-navigator with an `is_vim` check | Ctrl+hjkl moves across Neovim splits and tmux panes. Tmux passes the key to Neovim when Neovim runs in the pane |
+| `C-n` and `C-p` cycle windows | Separate from Ctrl+hjkl pane moves. Repeatable after the prefix |
+| Vi copy mode (`mode-keys vi`) | Matches Vim keys |
+| `C-a` prefix | Easy to reach after Caps Lock is mapped to Ctrl. `C-a` sends the prefix to the shell for readline |
+| `s` and `v` split in the current directory | Splits are more frequent than session switching |
+| `prefix` + `P` display popup | Opens a shell in the current directory |
+| `prefix` + `C-s` session picker | Opens session choices in a popup |
+| `prefix` + `C-w` window picker | Opens the session's windows in a popup with a pane preview, like the session picker |
+| `prefix` + `w` closes the window after a confirmation popup | Closes all panes in the window. Matches the `x` pane close |
+| `prefix` + `x` closes a pane after a confirmation popup | Safer than a plain kill-pane |
+| Mouse on | `set -g mouse on`, to pair with Neovim's mouse setting |
+| `tmux-256color` terminal type | Remote hosts need the matching terminfo entry |
+
+## Deferred
+
+- Status bar scripts, such as weather and battery. The plugins tmux-sensible, tmux-resurrect, and tmux-continuum are already loaded.
+- A GitHub PR-review workflow. It would add shell scripts and a `prefix` + `g` popup. It depends on the Neovim setup.
