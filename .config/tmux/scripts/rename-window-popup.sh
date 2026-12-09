@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rename the current window in a one-line centered popup, opened by prefix + ,.
 # The line shows the window being renamed, then an editable name that starts
-# as the current name. Enter renames the window, and Esc cancels.
+# empty. Enter renames the window, and Esc cancels.
 
 set -euo pipefail
 
@@ -11,9 +11,10 @@ reset=$'\033[0m'
 
 window=$(tmux display -p '#{window_id}')
 index=$(tmux display -p '#{window_index}')
-line=$(tmux display -p '#{window_name}')
+current=$(tmux display -p '#{window_name}')
+line=""
 
-printf '%sRename [%s] %s%s  %s>%s ' "$gray" "$index" "$line" "$reset" "$blue" "$reset"
+printf '%sRename [%s] %s%s  %s>%s ' "$gray" "$index" "$current" "$reset" "$blue" "$reset"
 
 while IFS= read -r -s -n 1 char; do
   case "$char" in
