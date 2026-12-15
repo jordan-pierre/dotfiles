@@ -222,11 +222,58 @@ backup() {
   echo "Backed up: $1 → $1.bak"
 }
 
-# Get the weather for a location
-weather() {
-  local location="${1:-}"
-  curl "wttr.in/${location}"
+# Weather city shortcuts: key → location passed to rustormy -c
+typeset -gA WEATHER_CITIES=(
+  charlotte-nc     "Charlotte, NC"
+  chicago          "Chicago, IL"
+  columbus-oh      "Columbus, OH"
+  dallas           "Dallas, TX"
+  new-york         "New York, NY"
+  philly           "Philadelphia, PA"
+  san-francisco    "San Francisco, CA"
+  wilmington-de    "Wilmington, DE"
+)
+
+# Resolve arguments to a location string. Takes a table key (tab-completes) or
+# a free-form city, with an optional two-letter state at the end
+# (e.g. `weather Wilmington de`). Prints "City, ST" or the free-form name.
+_weather_location() {
+  if (( $# == 0 )); then
+    print -r -- "Chicago, IL"
+    return
+  fi
+  local key="${(L)*}"
+  key="${key// /-}"
+  if (( ${+WEATHER_CITIES[$key]} )); then
+    print -r -- "${WEATHER_CITIES[$key]}"
+    return
+  fi
+  local -a words=("$@")
+  local last="${words[-1]}"
+  if (( $# >= 2 && ${#last} == 2 )); then
+    print -r -- "${(j: :)words[1,-2]}, ${(U)last}"
+  else
+    print -r -- "${(j: :)words}"
+  fi
 }
+
+# Current conditions from rustormy
+weather() {
+  rustormy -c "$(_weather_location "$@")" --name --colors -u imperial
+}
+
+# Multi-day forecast from wttr.in (wttr.in wants "City,ST" with no spaces)
+forecast() {
+  local loc="$(_weather_location "$@")"
+  loc="${loc/, /,}"
+  loc="${loc// /+}"
+  curl "wttr.in/${loc}?u"
+}
+
+_weather_cities() {
+  compadd -- ${(k)WEATHER_CITIES}
+}
+compdef _weather_cities weather forecast
 
 # Generate a random password
 genpass() {
