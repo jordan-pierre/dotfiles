@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Session picker for tmux, styled to match the nvim picker. Runs inside a
 # centered display-popup. Normal mode: j and k move, n starts a new session
-# named in the filter line (Enter creates, Esc cancels), / filters, x or d asks
-# to delete the highlighted session (y confirms, n cancels), q quits.
+# named in the filter line (Enter creates, Esc cancels), / filters, , renames
+# the highlighted session (Enter saves, Esc cancels), x or d asks to delete the
+# highlighted session (y confirms, n cancels), q quits.
 # Usage: session-picker.sh CURRENT_SESSION
 
 set -euo pipefail
@@ -64,7 +65,7 @@ case "${1:-}" in
     name="${3:-}"
     pending=$(cat "$PICKER_PENDING")
     if [[ "${FZF_INPUT_STATE:-}" == "enabled" ]]; then
-      if [[ "$key" == "esc" && "$pending" == "create" ]]; then
+      if [[ "$key" == "esc" && ( "$pending" == "create" || "$pending" == rename:* ) ]]; then
         : > "$PICKER_PENDING"
         echo "change-prompt(> )+change-header()+disable-search+change-query()"
       elif [[ "$key" == "esc" ]]; then
@@ -101,6 +102,10 @@ case "${1:-}" in
         printf 'create' > "$PICKER_PENDING"
         echo "change-prompt(New session: )+change-query()+enable-search+change-header(Type a name. Enter creates. Esc cancels)"
         ;;
+      ,)
+        printf 'rename:%s' "$name" > "$PICKER_PENDING"
+        echo "change-prompt(Rename: )+change-query()+enable-search+change-header(Type a name. Enter renames. Esc cancels)"
+        ;;
       x | d)
         if [[ "$name" == "${PICKER_CURRENT:-}" ]]; then
           echo "change-header(Switch away from this session before deleting it)"
@@ -114,12 +119,23 @@ case "${1:-}" in
     exit 0
     ;;
   --enter)
-    # Enter creates the session when a name is pending; otherwise it switches to the selection.
-    if [[ "$(cat "$PICKER_PENDING")" != "create" ]]; then
+    # Enter saves a pending rename or creates a pending session; otherwise it switches to the selection.
+    pending=$(cat "$PICKER_PENDING")
+    name="${2:-}"
+    if [[ "$pending" == rename:* ]]; then
+      old="${pending#rename:}"
+      if [[ -n "$name" ]] && tmux rename-session -t "=$old" "$name" 2>/dev/null; then
+        : > "$PICKER_PENDING"
+        echo "reload($SCRIPT --list)+change-prompt(> )+change-header()+disable-search+change-query()"
+      else
+        echo "change-header(Name is empty or already used. Type another name or press Esc)"
+      fi
+      exit 0
+    fi
+    if [[ "$pending" != "create" ]]; then
       echo accept
       exit 0
     fi
-    name="${2:-}"
     if [[ -n "$name" ]] && tmux new-session -d -s "$name" 2>/dev/null; then
       : > "$PICKER_PENDING"
       echo "reload($SCRIPT --list)+change-prompt(> )+change-header()+disable-search+change-query()"
@@ -139,7 +155,7 @@ binds=()
 for key in j k q / n y esc; do
   binds+=(--bind "$key:transform($SCRIPT --key $key)")
 done
-for key in x d; do
+for key in x d , ; do
   binds+=(--bind "$key:transform($SCRIPT --key $key {1})")
 done
 binds+=(--bind "enter:transform($SCRIPT --enter {q})")
