@@ -289,6 +289,22 @@ serve() {
   python3 -m http.server "$port"
 }
 
+# Git Helpers
+# =========================
+
+# Switch to the remote's default branch. Replaces the oh-my-zsh gcd alias, which
+# guesses a branch name. Needs origin/HEAD; if it is missing, run
+# `git remote set-head origin --auto` once in the repo.
+unalias gcd 2>/dev/null
+gcd() {
+  local ref
+  ref=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || {
+    echo "fatal: origin/HEAD is not set. Run 'git remote set-head origin --auto'." >&2
+    return 1
+  }
+  git switch "${ref#origin/}"
+}
+
 # Tmux Helpers
 # =========================
 
