@@ -33,3 +33,6 @@ Thumbs.db
 
 # TPM plugins are separate git clones; setup.sh installs them
 .config/tmux/plugins/
+
+# Local plan files (not shared)
+plans/
