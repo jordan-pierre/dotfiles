@@ -60,6 +60,28 @@ Machine-specific configuration can go in `~/.config/tmux/local.conf`, which is s
 
 The status line and pane colors use Catppuccin Mocha hex values, set directly in the Colors section of `tmux.conf`. The `themes/` folder holds other tmux theme files that `tmux.conf` does not load.
 
+## Agent chat picker
+
+Lists Claude Code and pi chats, one row per chat, with state, agent, session, title, and path.
+
+- `prefix` + `h`: all chats. `prefix` + `i`: unread chats only.
+- `/` searches titles. `?` searches prompt bodies and the summaries. `esc` clears the search.
+- In search mode the prompt shows `/` or `?`. Otherwise it shows `>`.
+- `s` toggles this session only. `C` and `P` filter by agent. `Tab` shows closed chats.
+- `y` copies the chat id. `Enter` jumps to a live chat or restores a closed one.
+
+Scripts in `scripts/`:
+
+- `agent-chats.sh`: the picker.
+- `agent-lib.sh`: helpers shared by the scripts: transcript lookup, prompt extraction, metrics.
+- `agent-summarize.sh`: writes search keywords for chats. Runs every 10 minutes through launchd. It needs Ollama running locally with the model in `AGENT_SUMMARY_MODEL` (default `qwen3.5:9b`). Keywords that don't appear in the prompt text are dropped. Shell does everything except the model call.
+- `agent-metrics.sh`: `report` prints job and picker timings. `eval` runs the search test set in `~/.cache/agent-chats/search-eval.tsv` and scores the ranks.
+- `agent-chat-state.sh`: writes chat state for both agents. Claude hooks and the pi `agent-chat-state` extension call it.
+
+Data, all in `~/.cache/agent-chats/`: keyword summaries (`<agent>/<sid>.summary`), prompt caches (`<agent>/<sid>.txt`), the job log (`summarize.log`), metrics (`metrics.jsonl`), and the search test set (`search-eval.tsv`).
+
+Launchd job: `~/Library/LaunchAgents/com.jordan.agent-summarize.plist` runs `agent-summarize.sh` every 600 seconds. Metrics go to `metrics.jsonl`, which keeps 30 days.
+
 ## Popup colors
 
 The border color of a popup shows what it acts on:
