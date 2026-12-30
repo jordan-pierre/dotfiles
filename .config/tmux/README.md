@@ -4,23 +4,33 @@ Minimal tmux setup for use with ghostty, optimized for macOS.
 
 ## Keybindings
 
-All keybindings use `Cmd+Ctrl+` prefix (macOS convention). Both vim-style (hjkl) and arrow keys are supported.
+The prefix is `Ctrl+a`. Press it, then the key. Ctrl+a sends the prefix to the shell when pressed twice. Defined in `tmux.conf`.
 
 ### Pane Navigation
-- `Cmd+Ctrl+h/j/k/l` or `Cmd+Ctrl+Arrow` → Move focus between panes
-- `Cmd+Ctrl+d` → Split pane horizontally (left/right)
-- `Cmd+Ctrl+D` (Shift) → Split pane vertically (top/bottom)
-- `Cmd+Ctrl+x` → Close current pane
-- `Cmd+Ctrl+z` → Zoom (maximize) current pane
+- `Ctrl+h/j/k/l` → Move between Neovim splits and tmux panes (no prefix, via vim-tmux-navigator)
+- `prefix` + `o` → Next pane
+- `prefix` + `s` → Side-by-side split
+- `prefix` + `v` → Stacked split
+- `prefix` + `x` → Close pane (confirmation popup)
+- `prefix` + `z` → Zoom or unzoom the pane
 
 ### Pane Resizing
-- `Cmd+Alt+h/j/k/l` or `Cmd+Alt+Arrow` → Resize pane (3 cells per press)
+- `prefix` + `H/J/K/L` → Resize pane (5 cells per press, repeatable)
+- `prefix` + `Shift+Arrow` → Resize pane (5 cells per press, repeatable)
 
-### Window/Tab Management
-- `Cmd+Ctrl+t` → Create new window/tab
-- `Cmd+Ctrl+n` or `Cmd+Ctrl+]` → Next window
-- `Cmd+Ctrl+p` or `Cmd+Ctrl+[` → Previous window
-- `Cmd+Ctrl+1-9` → Jump to window 1-9
+### Window Management
+- `prefix` + `c` → New window in the current path
+- `prefix` + `Ctrl+n` or `prefix` + `Ctrl+Right` → Next window (repeatable)
+- `prefix` + `Ctrl+p` or `prefix` + `Ctrl+Left` → Previous window (repeatable)
+- `prefix` + `w` → Close window (confirmation popup)
+
+### Popups and pickers
+- `prefix` + `C-s` → Session picker
+- `prefix` + `C-w` → Window picker
+- `prefix` + `i` → Unread agent chats
+- `prefix` + `h` → All agent chats
+- `prefix` + `P` → Shell popup in the current path
+- `prefix` + `r` → Reload `tmux.conf`
 
 ## Common Workflows
 
@@ -32,17 +42,17 @@ When you want a 3-pane layout (editor + shell + tools):
 tmux_ide ~/my-project
 
 # Option 2: Manual (from within tmux)
-Cmd+Ctrl+d  # split right
-Cmd+Ctrl+D  # split bottom
+prefix + s  # split side by side
+prefix + v  # split stacked
 # Rearrange as needed
 ```
 
 ### Navigate Between Panes
 ```bash
-Cmd+Ctrl+h  # move left
-Cmd+Ctrl+j  # move down
-Cmd+Ctrl+k  # move up
-Cmd+Ctrl+l  # move right
+Ctrl+h  # move left (Neovim splits too)
+Ctrl+j  # move down
+Ctrl+k  # move up
+Ctrl+l  # move right
 ```
 
 ### Rearrange Panes (tmux commands)
