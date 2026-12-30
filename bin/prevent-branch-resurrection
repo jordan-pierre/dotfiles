@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# prevent-branch-resurrection
+#
+# Global pre-push guard, registered as the git named hook
+# "prevent-branch-resurrection" (see the dotfiles README, Git hooks section).
+#
+# Hook mode, run by git:
+#   prevent-branch-resurrection <remote-name> <remote-url>
+#   stdin: <local-ref> <local-sha> <remote-ref> <remote-sha> per ref
+#
+# Blocks a push when all of these are true for a ref:
+#   - the local ref is a branch (refs/heads/*) with a configured upstream,
+#   - the push goes to that upstream's remote and merge ref,
+#   - the upstream branch does not exist on the remote now (live ls-remote).
+#
+# Allowed without a check: deletions, tags, first pushes with no upstream,
+# pushes to a different remote or ref than the upstream, and pushes of a
+# commit sha to a ref name.
+#
+# Override, run inside the repo, one push only:
+#   prevent-branch-resurrection --allow <local-branch>
+#   prevent-branch-resurrection --clear
+#
+# Limits: client-side only. --no-verify skips it. A push by URL or to a
+# different ref than the upstream is not checked. If the remote cannot be
+# reached, the push is blocked.
+
+set -u
+
+ZERO_RE='^0+$'
+KEY='prevent-branch-resurrection.allow'
+
+usage() {
+	cat <<'EOF'
+Usage:
+  prevent-branch-resurrection --allow <local-branch>   allow one recreation push
+  prevent-branch-resurrection --clear                  remove a pending allow
+EOF
+}
+
+allow_cmd() {
+	local branch="${1:-}"
+	if [ -z "$branch" ]; then
+		usage >&2
+		exit 2
+	fi
+	if ! git rev-parse --git-dir >/dev/null 2>&1; then
+		echo "Not inside a git repository." >&2
+		exit 2
+	fi
+	if ! git show-ref --verify --quiet "refs/heads/$branch"; then
+		echo "No local branch named $branch." >&2
+		exit 2
+	fi
+	git config --local "$KEY" "$branch"
+	echo "Allowed: the next push of $branch may recreate its remote branch."
+	echo "The allow is used once. Remove it with: prevent-branch-resurrection --clear"
+}
+
+clear_cmd() {
+	if ! git rev-parse --git-dir >/dev/null 2>&1; then
+		echo "Not inside a git repository." >&2
+		exit 2
+	fi
+	git config --local --unset "$KEY" 2>/dev/null || true
+	echo "Cleared any pending allow in this repo."
+}
+
+hook_cmd() {
+	local remote="$1"
+	local allow_branch consume=""
+	allow_branch=$(git config --local --get "$KEY" 2>/dev/null || true)
+	local status=0 local_ref local_sha remote_ref remote_sha
+	local ls_out ls_rc
+
+	while read -r local_ref local_sha remote_ref remote_sha; do
+		[ -z "${local_ref:-}" ] && continue
+		case "$local_ref" in refs/heads/*) ;; *) continue ;; esac
+		case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+		# Deletion: local side is all zeros.
+		if [[ "$local_sha" =~ $ZERO_RE ]]; then continue; fi
+
+		local_branch="${local_ref#refs/heads/}"
+		upstream_remote=$(git config --get "branch.$local_branch.remote" 2>/dev/null || true)
+		upstream_merge=$(git config --get "branch.$local_branch.merge" 2>/dev/null || true)
+
+		# No upstream: first push of a new branch.
+		[ -z "$upstream_merge" ] && continue
+		# Different remote or ref than the upstream: not the guarded case.
+		[ "$upstream_remote" != "$remote" ] && continue
+		[ "$upstream_merge" != "$remote_ref" ] && continue
+
+		ls_out=$(git ls-remote --heads "$remote" "$remote_ref" 2>/dev/null)
+		ls_rc=$?
+		if [ $ls_rc -ne 0 ]; then
+			echo "[prevent-branch-resurrection] BLOCKED: cannot reach $remote to check $remote_ref." >&2
+			status=1
+			continue
+		fi
+		# Upstream still exists: normal update.
+		[ -n "$ls_out" ] && continue
+
+		if [ "$allow_branch" = "$local_branch" ]; then
+			consume=1
+			continue
+		fi
+
+		upstream_short="${upstream_merge#refs/heads/}"
+		cat >&2 <<EOF
+[prevent-branch-resurrection] BLOCKED: this push would recreate a deleted remote branch.
+  Local branch:    $local_branch
+  Upstream:        $remote/$upstream_short (deleted on the remote)
+  Your commits are safe. They are still on local branch $local_branch.
+
+  To keep the work on a new branch:
+    git switch -c feat/<new-name>
+    git push -u $remote feat/<new-name>
+
+  To recreate $remote/$upstream_short on purpose:
+    prevent-branch-resurrection --allow $local_branch
+    git push
+EOF
+		status=1
+	done
+
+	if [ $status -eq 0 ] && [ -n "$consume" ]; then
+		git config --local --unset "$KEY" 2>/dev/null || true
+		echo "[prevent-branch-resurrection] Allow used for $allow_branch. Cleared." >&2
+	fi
+	exit $status
+}
+
+case "${1:-}" in
+	--allow) shift; allow_cmd "${1:-}" ;;
+	--clear) clear_cmd ;;
+	-h|--help) usage ;;
+	"") usage >&2; exit 2 ;;
+	-*) usage >&2; exit 2 ;;
+	*) hook_cmd "$1" ;;
+esac
