@@ -1,6 +1,14 @@
 # Ghostty Configuration
 # Cyberdream theme with custom blur and opacity
 
+# Font overrides written by setup.sh (untracked). Optional: a missing file is ignored.
+# Ghostty loads this include after the lines in this file, and its empty font-family
+# line resets the list below.
+config-file = ?local.conf
+
+# Nerd Font first (icons), then the plain JetBrains Mono as fallback
+font-family = JetBrainsMono Nerd Font
+font-family = JetBrains Mono
 font-size = 19
 background-blur-radius = 20
 background-opacity = 0.9
