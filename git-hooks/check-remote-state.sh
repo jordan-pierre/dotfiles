@@ -4,11 +4,12 @@
 # Usage: check-remote-state.sh [repo-dir]
 #
 # Exit codes:
-#   0  up to date, detached HEAD, no remote, or not a git repo (nothing to check)
+#   0  up to date, detached HEAD, no remote, not a git repo (nothing to check),
+#      or no upstream and the remote has no branch of this name (first push creates it)
 #   1  remote branch is ahead of local (behind > 0, ahead = 0)
 #   2  diverged (behind > 0 and ahead > 0)
 #   3  remote branch was deleted (upstream is set, branch is gone on remote)
-#   4  no upstream set for the branch
+#   4  no upstream set, and the remote already has a branch with this name
 #   5  offline or fetch failed
 #
 # Fetches only the one branch. Never changes the working tree, branches, or remote.
@@ -43,8 +44,7 @@ if [ -z "$remote_line" ]; then
 		echo "Remote branch $remote/$branch was deleted. Local branch $branch still tracks it."
 		exit 3
 	fi
-	echo "Branch $branch has no upstream, and $remote has no branch named $branch."
-	exit 4
+	exit 0
 fi
 
 if [ -z "$merge" ]; then
