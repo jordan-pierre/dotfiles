@@ -63,7 +63,7 @@ done
 # Completion & fzf-tab styling
 # =========================
 fpath=("$HOME/.zsh/completions" $fpath)
-fpath=(/Users/jordan.pierre/.docker/completions $fpath)
+fpath=($HOME/.docker/completions $fpath)
 fpath+=~/.zfunc
 
 autoload -Uz compinit bashcompinit add-zsh-hook
@@ -166,7 +166,7 @@ eval $(thefuck --alias fak)
 # =========================
 if [[ "$IS_MACOS" == "true" ]]; then
     # Brewfile helpers: install a package AND record it to the right Brewfile.
-    # Usage: brew-add ripgrep   |   brew-add-work slack --cask   |   brew-add-personal spotify --cask
+    # Usage: brew-add ripgrep   |   brew-add-work <formula>   |   brew-add-personal spotify --cask
     DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
     brew-add()          { brew bundle add "$@" --install --file="$DOTFILES_DIR/Brewfile"; }
     brew-add-work()     { brew bundle add "$@" --install --file="$DOTFILES_DIR/Brewfile.work"; }
