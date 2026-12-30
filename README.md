@@ -373,6 +373,40 @@ The setup script will:
 
 If you have `export AWS_PROFILE=""` in `~/.config/shell/personal.env`, **remove that line** — it sets the variable to an empty string in every new shell. The dotfiles no longer manage `AWS_PROFILE`.
 
+## Git hooks
+
+### Prevent branch resurrection
+
+`bin/prevent-branch-resurrection` is a global `pre-push` guard registered as the git named hook `prevent-branch-resurrection`. It blocks a push that would recreate a remote branch which is the configured upstream of the local branch, when the upstream no longer exists on the remote. The check uses a live `git ls-remote`, so `git fetch --prune` is not needed.
+
+The guard allows first pushes of branches with no upstream, updates to existing remote branches, tag pushes, and remote branch deletions. It does not check pushes by URL, or pushes to a ref other than the upstream. It is client-side only: `git push --no-verify` skips it.
+
+```bash
+# Install: copy the script and register the named hook (Git 2.54 or later)
+mkdir -p ~/.local/bin
+cp ~/dotfiles/bin/prevent-branch-resurrection ~/.local/bin/
+chmod 755 ~/.local/bin/prevent-branch-resurrection
+git config --global hook.prevent-branch-resurrection.event pre-push
+git config --global hook.prevent-branch-resurrection.command "$HOME/.local/bin/prevent-branch-resurrection"
+
+# Inspect the registration
+git hook list pre-push
+
+# Uninstall: remove only this guard's config and script
+git config --global --unset hook.prevent-branch-resurrection.event
+git config --global --unset hook.prevent-branch-resurrection.command
+rm ~/.local/bin/prevent-branch-resurrection
+```
+
+When the guard blocks a push, it prints the local branch and upstream, and says the commits are safe. To recreate the remote branch on purpose, allow one push in that repo, then push again:
+
+```bash
+prevent-branch-resurrection --allow <local-branch>
+git push
+```
+
+The allow is one-shot. It clears after the push succeeds. To remove a pending allow without pushing, run `prevent-branch-resurrection --clear`.
+
 ## Customization
 
 ### Adding New Configurations
