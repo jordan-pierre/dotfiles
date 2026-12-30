@@ -1,7 +1,8 @@
-# Yazi theme: auto dark/light by terminal appearance (like WezTerm)
+# Yazi theme: pinned to the dark cyberdream flavor so it matches Ghostty
+# and does not switch to the light flavor with the system appearance.
 # Flavors: flavors/cyberdream.yazi, flavors/cyberdream-light.yazi
 #:schema https://yazi-rs.github.io/schemas/theme.json
 
 [flavor]
 dark = "cyberdream"
-light = "cyberdream-light"
+light = "cyberdream"

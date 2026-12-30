@@ -28,3 +28,8 @@ Thumbs.db
 .vscode/settings.json
 .idea/
 
+# Agent config: Claude in the private claude-dotfiles repo, pi in the private agent-dotfiles repo
+.claude/
+
+# TPM plugins are separate git clones; setup.sh installs them
+.config/tmux/plugins/

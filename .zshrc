@@ -21,6 +21,7 @@ source "${ZINIT_HOME}/zinit.zsh"
 # =========================
 zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-completions
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=245'  # mid gray; default fg=8 is unreadable on the cyberdream purple background
 zinit light zsh-users/zsh-autosuggestions
 zinit light Aloxaf/fzf-tab
 
@@ -88,6 +89,13 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1   # activators never change the prompt
 eval "$(uv generate-shell-completion zsh)"
 eval "$(uvx --generate-shell-completion zsh)"
 
+# =========================
+# Tmux Auto-Start
+# =========================
+if command -v tmux &> /dev/null && [ -z "$TMUX" ]; then
+  tmux attach -t default || tmux new -s default
+fi
+
 # Use plain vi for git commit messages / amends so a running nvim IDE layout isn't disturbed
 export GIT_EDITOR=vi
 
@@ -102,8 +110,6 @@ export LESS='-R'  # Enable color and arrow key support in less
 if [[ "$IS_MACOS" == "true" ]]; then
     # macOS-specific paths and environment
     export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
-    PATH="$PATH:/Applications/WezTerm.app/Contents/MacOS"
-    export WEZTERM_SHELL_SKIP_ALL=1
     export PATH="$PATH:~/.lmstudio/bin"
 else
     # Linux-specific paths
@@ -143,6 +149,7 @@ alias top='btop'
 alias sysinfo='fastfetch'
 alias speed-test='cloudflare-speed-cli'
 alias tux='tuxedo'
+alias todo='tuxedo ~/Brain/tasks/todo.txt'
 
 # Other aliases
 # vim → single-pane Neovim; bare `nvim` keeps the 3-pane IDE layout; `vi` stays vi
@@ -151,16 +158,13 @@ alias c='clear'
 alias k='kubectl'
 alias uvr='uv run'
 alias p='cd ~/Projects'
+alias brain='cd ~/Brain'
 eval $(thefuck --alias fak)
 
 # =========================
 # macOS-specific Aliases & Functions
 # =========================
 if [[ "$IS_MACOS" == "true" ]]; then
-    # Zscaler management (work-related but macOS-specific)
-    alias start-zscaler="open -a /Applications/Zscaler/Zscaler.app --hide; sudo find /Library/LaunchDaemons -name '*zscaler*' -exec launchctl load {} \;"
-    alias kill-zscaler="find /Library/LaunchAgents -name '*zscaler*' -exec launchctl unload {} \;;sudo find /Library/LaunchDaemons -name '*zscaler*' -exec launchctl unload {} \;"
-
     # Brewfile helpers: install a package AND record it to the right Brewfile.
     # Usage: brew-add ripgrep   |   brew-add-work slack --cask   |   brew-add-personal spotify --cask
     DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"

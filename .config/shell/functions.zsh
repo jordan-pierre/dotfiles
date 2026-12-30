@@ -222,11 +222,58 @@ backup() {
   echo "Backed up: $1 → $1.bak"
 }
 
-# Get the weather for a location
-weather() {
-  local location="${1:-}"
-  curl "wttr.in/${location}"
+# Weather city shortcuts: key → location passed to rustormy -c
+typeset -gA WEATHER_CITIES=(
+  charlotte-nc     "Charlotte, NC"
+  chicago          "Chicago, IL"
+  columbus-oh      "Columbus, OH"
+  dallas           "Dallas, TX"
+  new-york         "New York, NY"
+  philly           "Philadelphia, PA"
+  san-francisco    "San Francisco, CA"
+  wilmington-de    "Wilmington, DE"
+)
+
+# Resolve arguments to a location string. Takes a table key (tab-completes) or
+# a free-form city, with an optional two-letter state at the end
+# (e.g. `weather Wilmington de`). Prints "City, ST" or the free-form name.
+_weather_location() {
+  if (( $# == 0 )); then
+    print -r -- "Chicago, IL"
+    return
+  fi
+  local key="${(L)*}"
+  key="${key// /-}"
+  if (( ${+WEATHER_CITIES[$key]} )); then
+    print -r -- "${WEATHER_CITIES[$key]}"
+    return
+  fi
+  local -a words=("$@")
+  local last="${words[-1]}"
+  if (( $# >= 2 && ${#last} == 2 )); then
+    print -r -- "${(j: :)words[1,-2]}, ${(U)last}"
+  else
+    print -r -- "${(j: :)words}"
+  fi
 }
+
+# Current conditions from rustormy
+weather() {
+  rustormy -c "$(_weather_location "$@")" --name --colors -u imperial
+}
+
+# Multi-day forecast from wttr.in (wttr.in wants "City,ST" with no spaces)
+forecast() {
+  local loc="$(_weather_location "$@")"
+  loc="${loc/, /,}"
+  loc="${loc// /+}"
+  curl "wttr.in/${loc}?u"
+}
+
+_weather_cities() {
+  compadd -- ${(k)WEATHER_CITIES}
+}
+compdef _weather_cities weather forecast
 
 # Generate a random password
 genpass() {
@@ -240,6 +287,45 @@ serve() {
   local port="${1:-8000}"
   echo "Starting HTTP server on port $port..."
   python3 -m http.server "$port"
+}
+
+# Git Helpers
+# =========================
+
+# Switch to the remote's default branch. Replaces the oh-my-zsh gcd alias, which
+# guesses a branch name. Needs origin/HEAD; if it is missing, run
+# `git remote set-head origin --auto` once in the repo.
+unalias gcd 2>/dev/null
+gcd() {
+  local ref
+  ref=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || {
+    echo "fatal: origin/HEAD is not set. Run 'git remote set-head origin --auto'." >&2
+    return 1
+  }
+  git switch "${ref#origin/}"
+}
+
+# Tmux Helpers
+# =========================
+
+# Quick IDE layout: splits current pane into 3-pane layout (nvim + shell + claude)
+# Usage: tmux_ide [path]  (default: current dir)
+tmux_ide() {
+  local path="${1:-.}"
+  # Right split: Claude/shell (vertical)
+  tmux split-window -h -c "$path"
+  # Bottom split: Shell under main (horizontal)
+  tmux select-pane -L
+  tmux split-window -v -c "$path" -s 15
+  # Focus back to main pane
+  tmux select-pane -U
+}
+
+# Launch nvim in 3-pane tmux layout
+nvim_ide() {
+  tmux_ide "$(pwd)"
+  tmux select-pane -L
+  nvim "$@"
 }
 
 # macOS: caffeinate wrappers (requires IS_MACOS, see setup / personal.env)
