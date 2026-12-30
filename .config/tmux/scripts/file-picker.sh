@@ -6,7 +6,8 @@
 # URLs in the browser and copies marked files. o opens marked URLs in the
 # browser and marked files in Neovim. y copies all marked items. r reveals
 # marked files in Finder. q or Esc quits. In filter mode, letters type into the
-# filter, Enter still acts, and Esc leaves filter mode.
+# filter, Enter still acts, and Esc leaves filter mode. A toggles hidden items:
+# directories and files with no extension, which are hidden by default.
 # Usage: file-picker.sh PANE_ID PANE_CWD
 
 set -euo pipefail
@@ -21,12 +22,16 @@ PATH_RE='(~/|/)[^][:space:]()<>{}"`|,;]+|[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+'
 ITEM_RE="$URL_RE|$PATH_RE"
 
 # Print each URL and each existing file path in the pane's visible text once,
-# in order. Each line is "kind<TAB>value", where kind is url or file. Relative
+# in order. Each line is "kind<TAB>value", where kind is url, file, or hidden. Relative
 # paths resolve against the pane's directory. Trailing punctuation is removed
-# first, and :LINE suffixes are removed from file paths only.
+# first, and :LINE suffixes are removed from file paths only. Lines that an agent
+# TUI split at the pane edge are joined first (token-join.awk), so a URL or path
+# split across two lines is matched whole.
 find_items() {
-  local pane="$1" cwd="$2" m p
+  local pane="$1" cwd="$2" m p width base
+  width=$(tmux display -p -t "$pane" '#{pane_width}')
   tmux capture-pane -p -J -t "$pane" |
+    awk -v width="$width" -f "$(dirname "$SCRIPT")/token-join.awk" |
     { grep -oE "$ITEM_RE" || true; } |
     while IFS= read -r m; do
       m=$(printf '%s' "$m" | sed -E 's/[.:!?]+$//')
@@ -42,7 +47,13 @@ find_items() {
             *) p="$cwd/$p" ;;
           esac
           if [[ -e "$p" ]]; then
-            printf 'file\t%s\n' "$p"
+            base="${p##*/}"
+            # A name has an extension when a dot follows its first character.
+            if [[ -d "$p" || "${base#.}" != *.* ]]; then
+              printf 'hidden\t%s\n' "$p"
+            else
+              printf 'file\t%s\n' "$p"
+            fi
           fi
           ;;
       esac
@@ -105,6 +116,25 @@ copy_values() {
   tmux display-message "Copied $count item(s)"
 }
 
+# Header text for the current kind and hidden-item state. No commas or
+# parentheses, because fzf reads them as action syntax.
+current_header() {
+  local kind msg=""
+  kind=$(cat "$PICKER_KIND")
+  case "$kind" in
+    url) msg="Showing url only. Press u again to show all" ;;
+    file) msg="Showing file only. Press f again to show all" ;;
+  esac
+  if [[ -s "$PICKER_ALL" ]]; then
+    if [[ -n "$msg" ]]; then
+      msg="$msg. Hidden items shown"
+    else
+      msg="Hidden items shown. Press A to hide them"
+    fi
+  fi
+  printf '%s' "$msg"
+}
+
 # Each action is called with the marked items. Nothing marked means nothing to do.
 case "${1:-}" in
   --enter | --open | --copy | --reveal)
@@ -114,7 +144,7 @@ case "${1:-}" in
       exit 0
     fi
     urls=$(items_of url "$@")
-    files=$(items_of file "$@")
+    files=$(items_of file "$@"; items_of hidden "$@")
     case "$action" in
       --enter)
         if [[ -n "$urls" ]]; then printf '%s\n' "$urls" | open_urls; fi
@@ -138,12 +168,17 @@ case "${1:-}" in
     exit 0
     ;;
   --list)
-    # Lines for the list. With a kind, only that kind: url or file.
-    if [[ -z "${2:-}" ]]; then
-      cat "$PICKER_ITEMS"
-    else
-      awk -F '\t' -v kind="$2" '$1 == kind' "$PICKER_ITEMS"
-    fi
+    # Lines for the list. With a kind, only that kind: url or file. Hidden items
+    # show only when A is on, and then the file kind includes them.
+    show=0
+    if [[ -s "$PICKER_ALL" ]]; then show=1; fi
+    awk -F '\t' -v kind="${2:-}" -v show="$show" '
+      $1 == "hidden" {
+        if (show == 1 && (kind == "" || kind == "file")) print
+        next
+      }
+      kind == "" || $1 == kind { print }
+    ' "$PICKER_ITEMS"
     exit 0
     ;;
   --key)
@@ -171,11 +206,19 @@ case "${1:-}" in
         if [[ "$key" == f ]]; then kind=file; fi
         if [[ "$(cat "$PICKER_KIND")" == "$kind" ]]; then
           : > "$PICKER_KIND"
-          echo "reload($SCRIPT --list)+change-header()"
         else
           printf '%s' "$kind" > "$PICKER_KIND"
-          echo "reload($SCRIPT --list $kind)+change-header(Showing $kind only. Press $key again to show all)"
         fi
+        echo "reload($SCRIPT --list $(cat "$PICKER_KIND"))+change-header($(current_header))"
+        ;;
+      A)
+        # A toggles hidden items: directories and files with no extension.
+        if [[ -s "$PICKER_ALL" ]]; then
+          : > "$PICKER_ALL"
+        else
+          printf '1' > "$PICKER_ALL"
+        fi
+        echo "reload($SCRIPT --list $(cat "$PICKER_KIND"))+change-header($(current_header))"
         ;;
       *) echo ignore ;;
     esac
@@ -196,12 +239,13 @@ fi
 
 PICKER_ITEMS=$(mktemp)
 PICKER_KIND=$(mktemp)
-export PICKER_ITEMS PICKER_KIND
-trap 'rm -f "$PICKER_ITEMS" "$PICKER_KIND"' EXIT
+PICKER_ALL=$(mktemp)
+export PICKER_ITEMS PICKER_KIND PICKER_ALL
+trap 'rm -f "$PICKER_ITEMS" "$PICKER_KIND" "$PICKER_ALL"' EXIT
 printf '%s\n' "$items" > "$PICKER_ITEMS"
 
 binds=()
-for key in j k / q o r y u f esc; do
+for key in j k / q o r y u f A esc; do
   binds+=(--bind "$key:transform($SCRIPT --key $key)")
 done
 binds+=(--bind "enter:become($SCRIPT --enter {+})")
@@ -210,7 +254,7 @@ binds+=(--bind "enter:become($SCRIPT --enter {+})")
 "$SCRIPT" --list |
   fzf --multi --disabled --reverse --prompt='> ' --pointer='>' --info=hidden --no-scrollbar --gutter=' ' \
     --border=rounded --border-label=' URLs and file paths ' --border-label-pos=top \
-    --footer='enter open URLs, copy files   o open   y copy   r reveal   u URLs   f files   / filter' \
+    --footer='enter open URLs, copy files   o open   y copy   r reveal   u URLs   f files   A hidden   / filter' \
     --tabstop=6 \
     --color='bg:-1,bg+:-1,fg:#cdd6f4,fg+:#ff5ea0,hl:#89b4fa,hl+:#ff5ea0,border:#5ea1ff,label:#5ea1ff:bold,prompt:#89b4fa,pointer:#ff5ea0' \
     --sync --bind 'start:last' \
