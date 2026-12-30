@@ -158,6 +158,7 @@ alias c='clear'
 alias k='kubectl'
 alias uvr='uv run'
 alias p='cd ~/Projects'
+alias brain='cd ~/Brain'
 eval $(thefuck --alias fak)
 
 # =========================
