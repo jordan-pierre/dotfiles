@@ -126,7 +126,7 @@ echo ""
 echo "💻 Interactive shell"
 echo "   zsh is always configured. Choose whether to also set up Nushell."
 echo "1) Zsh only — no Nushell config [default]"
-echo "2) Nushell — also personal.nu, carapace, nushell paths (use with WezTerm to launch nu)"
+echo "2) Nushell — also personal.nu, carapace, nushell paths (launch nu yourself; Ghostty stays on zsh)"
 echo ""
 while true; do
     read -r -p "Enter choice (1-2) [1]: " shell_choice
@@ -192,7 +192,7 @@ echo " 2) 0xProto Nerd Font"
 echo " 3) Cousine Nerd Font"
 echo " 4) FiraCode Nerd Font"
 echo " 5) Hack Nerd Font"
-echo " 6) Other — supply packages / WezTerm font name yourself"
+echo " 6) Other — supply packages and the terminal font name yourself"
 echo ""
 while true; do
     read -r -p "Enter choice (1-6) [1]: " font_choice
@@ -200,37 +200,37 @@ while true; do
 
     FONT_BREW_CASK=""
     FONT_LINUX_PKG=""
-    FONT_WEZTERM_NAME=""
+    FONT_FAMILY_NAME=""
     FONT_LINUX_HINT=""
 
     case $font_choice in
         1)
             FONT_BREW_CASK="font-jetbrains-mono-nerd-font"
-            FONT_WEZTERM_NAME="JetBrainsMono Nerd Font"
+            FONT_FAMILY_NAME="JetBrainsMono Nerd Font"
             FONT_LINUX_HINT="Install a JetBrains Mono Nerd Font package from your distro, Copr, or https://www.nerdfonts.com/"
             break
             ;;
         2)
             FONT_BREW_CASK="font-0xproto-nerd-font"
-            FONT_WEZTERM_NAME="0xProto Nerd Font"
+            FONT_FAMILY_NAME="0xProto Nerd Font"
             FONT_LINUX_HINT="Install 0xProto Nerd Font from nerd-fonts releases or your distro."
             break
             ;;
         3)
             FONT_BREW_CASK="font-cousine-nerd-font"
-            FONT_WEZTERM_NAME="Cousine Nerd Font"
+            FONT_FAMILY_NAME="Cousine Nerd Font"
             FONT_LINUX_HINT="Install Cousine Nerd Font from nerd-fonts or distro packages."
             break
             ;;
         4)
             FONT_BREW_CASK="font-fira-code-nerd-font"
-            FONT_WEZTERM_NAME="FiraCode Nerd Font"
+            FONT_FAMILY_NAME="FiraCode Nerd Font"
             FONT_LINUX_HINT="Install Fira Code Nerd Font from nerd-fonts or distro packages."
             break
             ;;
         5)
             FONT_BREW_CASK="font-hack-nerd-font"
-            FONT_WEZTERM_NAME="Hack Nerd Font"
+            FONT_FAMILY_NAME="Hack Nerd Font"
             FONT_LINUX_HINT="Install Hack Nerd Font from nerd-fonts or distro packages."
             break
             ;;
@@ -242,10 +242,10 @@ while true; do
                 read -r -p "Distro font package name for dnf/apt, or empty for manual install only: " FONT_LINUX_PKG
                 FONT_LINUX_PKG=${FONT_LINUX_PKG:-}
             fi
-            read -r -p "Exact WezTerm font family string (see 'wezterm ls-fonts' / fc-list): " FONT_WEZTERM_NAME
-            if [[ -z "$FONT_WEZTERM_NAME" ]]; then
-                FONT_WEZTERM_NAME="JetBrainsMono Nerd Font"
-                echo "   (defaulting WezTerm font to JetBrainsMono Nerd Font)"
+            read -r -p "Exact font family name (see fc-list or Font Book): " FONT_FAMILY_NAME
+            if [[ -z "$FONT_FAMILY_NAME" ]]; then
+                FONT_FAMILY_NAME="JetBrainsMono Nerd Font"
+                echo "   (defaulting font to JetBrainsMono Nerd Font)"
             fi
             break
             ;;
@@ -260,11 +260,11 @@ done
 # -----------------------------------------------------------------------------
 echo ""
 if [[ "$OS" == "macos" ]]; then
-    echo "🖼️  Primary terminal (WezTerm gets ~/.config/wezterm/local.lua for font + optional nu)."
+    echo "🖼️  Primary terminal (Ghostty gets ~/.config/ghostty/local.conf for the font)."
 else
     echo "🖼️  Primary terminal"
 fi
-echo "1) WezTerm [default]"
+echo "1) Ghostty [default]"
 echo "2) Other / OS Default"
 echo ""
 while true; do
@@ -280,9 +280,9 @@ while true; do
     esac
 done
 
-USE_WEZTERM=false
+USE_GHOSTTY=false
 if [[ "$term_choice" == "1" ]]; then
-    USE_WEZTERM=true
+    USE_GHOSTTY=true
 fi
 
 echo ""
@@ -363,7 +363,9 @@ fi
 # Git
 # -----------------------------------------------------------------------------
 echo "🔧 Configuring git..."
-git config --global user.name "$NAME"
+if [[ -n "$NAME" ]]; then
+    git config --global user.name "$NAME"
+fi
 if [[ -n "$GIT_EMAIL" ]]; then
     git config --global user.email "$GIT_EMAIL"
 else
@@ -544,110 +546,60 @@ if [[ "$font_choice" != "6" ]] || [[ -n "$FONT_BREW_CASK" ]] || [[ -n "${FONT_LI
 fi
 
 # -----------------------------------------------------------------------------
-# WezTerm install when selected
+# Ghostty install when selected
 # -----------------------------------------------------------------------------
-wezterm_present() {
-    command -v wezterm &> /dev/null && return 0
-    if [[ "$OS" == "macos" ]] && [[ -d "/Applications/WezTerm.app" ]]; then
+ghostty_present() {
+    command -v ghostty &> /dev/null && return 0
+    if [[ "$OS" == "macos" ]] && [[ -d "/Applications/Ghostty.app" ]]; then
         return 0
     fi
     return 1
 }
 
-if [[ "$USE_WEZTERM" == "true" ]]; then
-    if ! wezterm_present; then
-        echo "📦 Installing WezTerm..."
+if [[ "$USE_GHOSTTY" == "true" ]]; then
+    if ! ghostty_present; then
+        echo "📦 Installing Ghostty..."
         if [[ "$OS" == "macos" ]]; then
             if command -v brew &> /dev/null; then
-                brew install --cask wezterm || echo "⚠️  brew install --cask wezterm failed."
+                brew install --cask ghostty || echo "⚠️  brew install --cask ghostty failed."
             else
-                echo "⚠️  Install WezTerm manually: https://wezfurlong.org/wezterm/installation.html"
+                echo "⚠️  Install Ghostty manually from the Ghostty install docs."
             fi
         else
-            if install_linux_packages wezterm wezterm; then
+            if install_linux_packages ghostty ghostty; then
                 :
             else
-                echo "⚠️  WezTerm not in default repos — try Flatpak, Copr, or https://wezfurlong.org/wezterm/install/linux.html"
+                echo "⚠️  Ghostty not in default repos — install it from the Ghostty install docs."
             fi
         fi
     fi
 fi
 
 # -----------------------------------------------------------------------------
-# ~/.config/wezterm/local.lua (only when WezTerm selected)
+# ~/.config/ghostty/local.conf (only when Ghostty selected)
 # -----------------------------------------------------------------------------
-escape_lua_string() {
-    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
-}
-
-write_wezterm_local_lua() {
+write_ghostty_local_conf() {
     local font_name=$1
-    local nu_path=$2
-    mkdir -p ~/.config/wezterm
-    local out=~/.config/wezterm/local.lua
-    local font_esc
-    font_esc=$(escape_lua_string "$font_name")
-    if [[ -n "$nu_path" ]]; then
-        local nu_esc
-        nu_esc=$(escape_lua_string "$nu_path")
-        cat > "$out" << EOF
--- Generated by dotfiles setup.sh — font + default_prog (nushell)
-local wezterm = require("wezterm")
-return {
-  font = wezterm.font("$font_esc", { weight = "Bold" }),
-  font_size = 15,
-  window_frame = { font = wezterm.font("$font_esc", { weight = "Bold" }) },
-  default_prog = { "$nu_esc" },
-}
-EOF
-    else
-        cat > "$out" << EOF
--- Generated by dotfiles setup.sh — font only (shell stays repo default, usually zsh)
-local wezterm = require("wezterm")
-return {
-  font = wezterm.font("$font_esc", { weight = "Bold" }),
-  font_size = 15,
-  window_frame = { font = wezterm.font("$font_esc", { weight = "Bold" }) },
-}
-EOF
-    fi
-    echo "✅ WezTerm overrides written to ~/.config/wezterm/local.lua"
+    mkdir -p ~/.config/ghostty
+    local out=~/.config/ghostty/local.conf
+    {
+        echo "# Generated by dotfiles setup.sh — font family (untracked)"
+        echo "# The empty line resets the font list from config, then sets this order."
+        echo "font-family ="
+        echo "font-family = \"$font_name\""
+        if [[ "$font_name" != "JetBrainsMono Nerd Font" ]]; then
+            echo "font-family = \"JetBrainsMono Nerd Font\""
+        fi
+        echo "font-family = \"JetBrains Mono\""
+    } > "$out"
+    echo "✅ Ghostty font written to ~/.config/ghostty/local.conf"
 }
 
-resolve_nu_binary() {
-    command -v nu 2>/dev/null || true
-}
-
-if [[ "$USE_WEZTERM" == "true" ]]; then
-    NU_FOR_WEZ=""
-    if [[ "$USE_NUSHELL" == "true" ]]; then
-        NU_FOR_WEZ=$(resolve_nu_binary)
-        if [[ -z "$NU_FOR_WEZ" ]]; then
-            if [[ "$OS" == "macos" ]]; then
-                for cand in /opt/homebrew/bin/nu /usr/local/bin/nu; do
-                    if [[ -x "$cand" ]]; then
-                        NU_FOR_WEZ=$cand
-                        break
-                    fi
-                done
-            else
-                for cand in /usr/bin/nu "$HOME/.cargo/bin/nu"; do
-                    if [[ -x "$cand" ]]; then
-                        NU_FOR_WEZ=$cand
-                        break
-                    fi
-                done
-            fi
-        fi
-        if [[ -z "$NU_FOR_WEZ" ]]; then
-            NU_FOR_WEZ="nu"
-            echo "⚠️  'nu' not on PATH yet — local.lua uses { \"nu\" }; install nushell or fix PATH."
-        fi
-    fi
-    write_wezterm_local_lua "$FONT_WEZTERM_NAME" "${NU_FOR_WEZ:-}"
+if [[ "$USE_GHOSTTY" == "true" ]]; then
+    write_ghostty_local_conf "$FONT_FAMILY_NAME"
 else
-    rm -f ~/.config/wezterm/local.lua
-    echo "ℹ️  Primary terminal is not WezTerm — ~/.config/wezterm/local.lua omitted (removed if it existed)."
+    rm -f ~/.config/ghostty/local.conf
+    echo "ℹ️  Primary terminal is not Ghostty — ~/.config/ghostty/local.conf omitted (removed if it existed)."
 fi
 
 # -----------------------------------------------------------------------------
@@ -658,24 +610,20 @@ echo "🎉 Setup complete!"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo " Starship: git branch + Python segments use Nerd Font icons (PUA glyphs)."
-echo " Set your terminal profile font to: $FONT_WEZTERM_NAME"
-echo " or icons may show as boxes. (fc-list / Font Book / wezterm ls-fonts)"
+echo " Set your terminal profile font to: $FONT_FAMILY_NAME"
+echo " or icons may show as boxes. (fc-list / Font Book)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-if [[ "$USE_WEZTERM" == "true" ]]; then
+if [[ "$USE_GHOSTTY" == "true" ]]; then
     echo ""
-    echo " WezTerm: restart WezTerm after 'stow .' so config + local.lua load."
-    if [[ "$USE_NUSHELL" == "true" ]]; then
-        echo " Interactive shell: Nushell via default_prog (zsh configs remain; type zsh anytime)."
-    else
-        echo " Interactive shell: repo default (zsh) unless you changed wezterm.lua."
-    fi
+    echo " Ghostty: restart Ghostty after 'stow .' so config + local.conf load."
+    echo " Interactive shell: zsh. .zshrc starts the tmux session 'default'."
 else
     echo ""
     if [[ "$OS" == "macos" ]]; then
         echo " Terminal.app: Settings → Profiles → Text → Font → pick your Nerd Font."
     else
-        echo " Your terminal: set profile font to the Nerd Font matching: $FONT_WEZTERM_NAME"
+        echo " Your terminal: set profile font to the Nerd Font matching: $FONT_FAMILY_NAME"
     fi
     if [[ "$USE_NUSHELL" == "true" ]]; then
         echo " Nushell: set your terminal's startup command to 'nu', or run nu manually (no local.lua)."
@@ -689,8 +637,8 @@ echo ""
 echo "Next steps:"
 echo "1. Review ~/.zsh_local_rc for machine-specific configurations"
 echo "2. Run 'stow .' from this dotfiles directory to create symlinks"
-if [[ "$USE_WEZTERM" == "true" ]]; then
-    echo "3. Open WezTerm"
+if [[ "$USE_GHOSTTY" == "true" ]]; then
+    echo "3. Open Ghostty"
 else
     echo "3. Open your terminal and confirm Nerd Font + tools"
 fi

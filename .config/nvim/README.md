@@ -24,6 +24,24 @@ A Neovim setup for Python work, with Lua and Markdown support. It loads plugins 
 | Mouse enabled in all modes | `vim.opt.mouse = "a"` in `lua/vim-options.lua` |
 | git-worktree plugin | Worktrees for agent work outside the PR-review workflow |
 
+## Keybindings
+
+| Key | Action | Defined in |
+|-----|--------|------------|
+| `<leader>e` | Toggle the file explorer (neo-tree) | `lua/plugins/neo-tree.lua` |
+| `<leader>wf` | Format and save | `lua/vim-options.lua` |
+| `<leader>wn` | Save without formatting | `lua/vim-options.lua` |
+| `<leader>mr` | Toggle markdown rendering (render-markdown.nvim) | `lua/plugins/render-markdown.lua` |
+| `<leader>gg` | LazyGit | `lua/plugins/lazygit.lua` |
+| `<leader>gf` | LazyGit for the current file | `lua/plugins/lazygit.lua` |
+| `<leader>gw` | Git worktree picker | `lua/plugins/git-worktree.lua` |
+| `<leader>ghp` | Preview hunk | `lua/plugins/gitsigns.lua` |
+| `<leader>ghd` | Diff this file | `lua/plugins/gitsigns.lua` |
+| `<leader>ghb` | Blame line | `lua/plugins/gitsigns.lua` |
+| `<leader>ghB` | Toggle inline line blame (off by default) | `lua/plugins/gitsigns.lua` |
+
+Format on save runs by default through conform.nvim (`lua/plugins/conform.lua`).
+
 ## Related
 
 - [tmux](../tmux/README.md): Ctrl+hjkl moves between Neovim splits and tmux panes through vim-tmux-navigator.

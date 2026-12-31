@@ -29,7 +29,7 @@ cd ~/dotfiles
 stow .
 ```
 
-Setup asks for **machine type**, **git name/email**, **shell** (default **zsh** or **Nushell** on top of zsh), optional **vivid**, **fzf**, and related CLI tools, **Nerd Font**, and **primary terminal** (**WezTerm** default vs **Other / OS Default**). **Homebrew** is used on macOS; **dnf/apt** on Linux (no Homebrew there). See [Setting Up New Machines](#setting-up-new-machines) for the full list.
+Setup asks for **machine type**, **git name/email**, **shell** (default **zsh** or **Nushell** on top of zsh), optional **vivid**, **fzf**, and related CLI tools, **Nerd Font**, and **primary terminal** (**Ghostty** default vs **Other / OS Default**). **Homebrew** is used on macOS; **dnf/apt** on Linux (no Homebrew there). See [Setting Up New Machines](#setting-up-new-machines) for the full list.
 
 ### Manual Setup
 
@@ -59,16 +59,23 @@ Setup asks for **machine type**, **git name/email**, **shell** (default **zsh** 
 
 All configurations are managed by stow and synced across machines:
 
-- **zsh**: Shell configuration with environment-specific conditionals
-- **nushell**: Interactive shell config (config.nu, env.nu); optional via `./scripts/setup.sh` (default setup is **zsh**; **Nushell** adds `personal.nu` + tooling). **WezTerm** launches **nu** only when you choose Nushell **and** WezTerm (via `~/.config/wezterm/local.lua`); otherwise the repo defaults to **zsh**
+- **zsh**: `.zshrc`, `.zshenv`, `.zsh/completions/`, and `.config/shell/functions.zsh`, with environment-specific conditionals
+- **nushell**: Interactive shell config (config.nu, env.nu); optional via `./scripts/setup.sh` (default setup is **zsh**; **Nushell** adds `personal.nu` + tooling). Ghostty runs **zsh**, and Nushell is not started automatically
 - **starship**: Modern shell prompt configuration
-- **git**: Version control settings (user details set by setup script)
-- **wezterm**: Main terminal with cross-platform compatibility
+- **git**: `.config/git/` (config, attributes, ignore). User details set by setup script. `allowed_signers` is local only (see [Git SSH commit signing](#git-ssh-commit-signing))
+- **ghostty**: Main terminal. It runs your shell, and `.zshrc` starts the tmux session `default`. Setup writes the font to `~/.config/ghostty/local.conf` (untracked). The tracked config lists JetBrainsMono Nerd Font first, then JetBrains Mono
+- **wezterm**: Kept in the repo, not the default. Setup no longer offers it, like Alacritty
 - **vivid**: LS_COLORS themes (cyberdream, cyberdream-light)
 - **alacritty**: Alternative terminal configuration — adjust `font.*.family` manually if you use it (setup does not drive Alacritty prompts)
 - **k9s**: Kubernetes management tool configuration
-- **vscode**: VS Code editor settings (manually updated when needed)
-- **nvim**: Neovim editor configuration
+- **Code** (VS Code): `.config/Code/User/settings.json` and `keybindings.json`, updated manually when needed (see [Updating VS Code Settings](#updating-vs-code-settings))
+- **nvim**: Neovim editor configuration (`.config/nvim/`)
+- **tmux**: `tmux.conf`, themes, and scripts (agent chat picker, file picker, agent summarizer)
+- **yazi**: File manager config, themes, flavors, and plugins
+- **zed**: Zed editor settings, keymap, tasks, and themes
+- **bat**, **fastfetch**, **tuxedo** (todo.txt TUI): one folder each under `.config/`
+- **raycast**: Stored under `.config/raycast/` but not stowed (`.stow-local-ignore` skips it)
+- **linearmouse**: `.config/linearmouse/`
 
 ### Personal Configuration (Not Synced)
 
@@ -91,35 +98,20 @@ Machine-specific items are kept in `~/.zsh_local_rc`:
 
 Re-running **`./scripts/setup.sh`** does **not** overwrite **`~/.zsh_local_rc`** if it is already non-empty; delete or truncate the file first if you want the setup template re-created.
 
-## Neovim IDE Cheatsheet
+## Keybindings
 
-Quick reference for the keybindings/features wired up in `.config/nvim/` + `.config/wezterm/`:
+Short references. Full lists live in each config folder.
 
-### Pane / window navigation
-- **Cmd+`** — toggle the bottom shell pane. Closed → opens + focuses. Open + focused → minimizes back to nvim. Open + unfocused → focuses (works from any pane).
-- **Cmd+Shift+B** — same toggle for the right Claude pane.
-- **Ctrl+H/J/K/L** — move focus between nvim splits (via smart-splits).
-- **Cmd+Ctrl+H/J/K/L** — move focus between WezTerm panes.
-- **Cmd+Alt+Arrow** — resize the focused pane (3 cells/press). Works in both nvim splits and WezTerm panes. **macOS Mission Control may capture Cmd+Alt+Arrow** — disable in *System Settings → Keyboard → Keyboard Shortcuts → Mission Control* if needed.
-
-### Tabs / buffers
-- **Cmd+1..9** — switch WezTerm tab.
-- **`<leader>1..9`** — jump to nvim buffer slot (most-recent first).
-- **Cmd+W** — in nvim editor, closes the current buffer (layout intact). In any other pane, closes the WezTerm tab.
-- **Cmd+T** — new WezTerm tab; **Cmd+[ / Cmd+]** — prev/next tab.
-
-### Editing
-- **`<A-j>` / `<A-k>` (or `<A-Up>` / `<A-Down>`)** — move line/selection up/down (normal, insert, visual).
-- **Ctrl+N** — add a cursor at the next match of the word under cursor (VS Code-style). **Ctrl+Up / Ctrl+Down** — vertical cursors. **Esc** clears extras. (`multicursor.nvim`)
-- **`:q!`** — force close window, discard edits. **`:bd!`** — force delete buffer keeping layout. **`:e!`** — reload from disk, discarding edits. **`<leader>bd`** — close buffer (LazyVim default; prompts if unsaved).
-- **`<leader>uf`** — toggle global autoformat. **`<leader>uF`** — toggle buffer autoformat. **`:LazyFormat`** — format on demand. (Format-on-save is enabled by default.)
-- **`<leader>cp`** — Markdown browser preview (from LazyVim's `lang.markdown` extra). **`<leader>cd`** — show agent (Claude Code) diff via code-preview.nvim.
-- **`<leader>mm`** — toggle the minimap (right side). **`<leader>ma`** — align multi-cursor columns.
-
-### Git
-- Inline blame shows at end-of-line after 300ms idle (gitsigns).
+### Neovim
+- **`<leader>e`** — file explorer. **`<leader>wf`** — format and save. **`<leader>wn`** — save without formatting.
 - **`<leader>gg`** — LazyGit. **`<leader>gf`** — LazyGit for the current file.
-- **`<leader>ghs / ghr / ghp`** — stage / reset hunk / preview hunk (gitsigns).
+- Full list: [Neovim config](.config/nvim/README.md).
+
+### tmux (prefix `Ctrl+a`)
+- **`Ctrl+a s`** — side-by-side split. **`Ctrl+a v`** — stacked split. **`Ctrl+a z`** — zoom pane. **`Ctrl+a x`** — close pane.
+- **`Ctrl+a c`** — new window. **`Ctrl+a C-s`** — session picker. **`Ctrl+a C-w`** — window picker.
+- **`Ctrl+h/j/k/l`** — move between Neovim splits and tmux panes.
+- Full list: [tmux config](.config/tmux/README.md).
 
 ## How It Works
 
@@ -147,26 +139,47 @@ fi
 
 ```
 ~/dotfiles/
-├── .zshrc                    # Main shell config with conditionals
-├── .gitignore               # Excludes personal config files
+├── .zshrc                    # Shell config with conditionals
+├── .zshenv                   # Environment set before .zshrc
+├── .zsh/completions/         # Zsh completions (on fpath)
+├── .lesskey, .hushlogin      # less keys and quiet login
+├── .gitignore                # Excludes personal config files
+├── .stow-local-ignore        # Paths stow skips
+├── .pre-commit-config.yaml   # prek hooks
+├── Brewfile                  # Shared Homebrew packages (macOS)
+├── Brewfile.personal         # Personal-only overlay
+├── todo.txt                  # Project to-dos (Tuxedo format)
 ├── scripts/
-│   └── setup.sh            # Setup script for personal config
-├── .config/
-│   ├── git/config          # Git configuration
-│   ├── nushell/            # Nushell config (config.nu, env.nu)
-│   ├── starship/           # Starship prompt config
-│   ├── wezterm/            # WezTerm terminal config
-│   ├── alacritty/          # Alacritty terminal config
-│   ├── Code/User/          # VS Code settings
-│   ├── k9s/                # Kubernetes tool config
-│   └── nvim/               # Neovim configuration
-└── README.md               # This file
+│   ├── setup.sh              # Setup script for personal config
+│   └── install-qwen-models.sh
+├── .config/                  # Stowed to ~/.config, one folder per app
+│   ├── alacritty/            # Alacritty terminal config
+│   ├── bat/                  # bat theme
+│   ├── Code/User/            # VS Code settings and keybindings
+│   ├── fastfetch/            # System info config
+│   ├── ghostty/              # Ghostty terminal config
+│   ├── git/                  # Git config, attributes, ignore
+│   ├── k9s/                  # Kubernetes tool config
+│   ├── linearmouse/          # Mouse settings
+│   ├── nushell/              # Nushell config (config.nu, env.nu)
+│   ├── nvim/                 # Neovim configuration
+│   ├── raycast/              # Raycast config (not stowed)
+│   ├── shell/                # functions.zsh, personal.env (untracked)
+│   ├── starship/             # Starship prompt config
+│   ├── tmux/                 # tmux config, themes, scripts
+│   ├── tuxedo/               # Tuxedo todo.txt TUI config
+│   ├── vivid/                # LS_COLORS themes
+│   ├── wezterm/              # WezTerm config (kept, not the default)
+│   ├── yazi/                 # Yazi file manager config
+│   └── zed/                  # Zed editor config
+└── README.md                 # This file
 
 # Untracked files (created / managed locally)
 ~/.config/shell/personal.env   # Personal details (always)
 ~/.config/shell/personal.nu    # Nushell secrets mirror (only if you chose Nushell in setup)
-~/.config/wezterm/local.lua    # Font + optional default_prog when setup chooses WezTerm as primary
-~/.zsh_local_rc               # Machine-specific config
+~/.config/ghostty/local.conf   # Font family from setup when Ghostty is the primary terminal
+~/.config/git/allowed_signers  # Signing keys (see Git SSH commit signing)
+~/.zsh_local_rc                # Machine-specific config
 ```
 
 ## Daily Usage
@@ -209,7 +222,7 @@ source ~/.zshrc             # Reload shell config if needed
 
 ### Step-by-Step: Adding a New Alias
 
-Let's add a new alias `ll` for `ls -la`:
+Let's add a new alias `gs` for a short git status:
 
 1. **Edit the zshrc file**:
    ```bash
@@ -222,22 +235,20 @@ Let's add a new alias `ll` for `ls -la`:
    # =========================
    # General Aliases
    # =========================
-   alias ls='ls --color'
-   alias ll='ls -la'          # <-- Add this line
-   alias vim='nvim'
-   alias c='clear'
+   alias ll='eza -l --icons --group-directories-first'
+   alias gs='git status -sb'  # <-- Add this line
    ```
 
 3. **Save and test**:
    ```bash
    source ~/.zshrc            # Reload shell config
-   ll                         # Test the new alias
+   gs                         # Test the new alias
    ```
 
 4. **Commit the change**:
    ```bash
    git add .zshrc
-   git commit -m "Add ll alias for ls -la"
+   git commit -m "Add gs alias for git status"
    git push
    ```
 
@@ -356,7 +367,7 @@ The setup script will:
 - Ask for **interactive shell**: **zsh only** (default) or **Nushell** (adds `personal.nu`, nushell dirs, **carapace**, **nushell** install — **zsh** is still fully configured)
 - Optionally install **vivid**, **fzf**, and related tools (macOS: Homebrew; Linux: **dnf/apt** with mapped package names). **Enter** accepts the default (**yes**).
 - Let you pick a **Nerd Font** (branch/Python icons in Starship need it); macOS installs font **casks** when possible
-- Ask for **primary terminal**: **WezTerm** (default; installs WezTerm if missing; writes **`~/.config/wezterm/local.lua`** for font + optional **`nu`**) vs **Other / OS Default** (echo-only font hints; no `local.lua`; on macOS use Terminal.app or another terminal and set the font yourself)
+- Ask for **primary terminal**: **Ghostty** (default; installs Ghostty if missing; writes **`~/.config/ghostty/local.conf`** for the font) vs **Other / OS Default** (echo-only font hints; no `local.conf`; on macOS use Terminal.app or another terminal and set the font yourself)
 - Install **stow**, **starship**, **zoxide** (always); **`carapace`** / **`nu`** only if Nushell was chosen
 - Generate **`~/.config/shell/personal.env`**, optionally **`personal.nu`**, and **`~/.zsh_local_rc`** only when that file is **missing or empty** (reruns **preserve** a non-empty **`~/.zsh_local_rc`**), configure **git**, and print **post-setup** notes (icons, fonts, `stow .`)
 
@@ -406,6 +417,33 @@ git push
 ```
 
 The allow is one-shot. It clears after the push succeeds. To remove a pending allow without pushing, run `prevent-branch-resurrection --clear`.
+
+## Packages, ignore rules, and hooks
+
+### Homebrew packages
+
+`Brewfile` lists the shared packages. `Brewfile.work` and `Brewfile.personal` add machine-type overlays. `Brewfile.work` is empty for now. On macOS, `setup.sh` runs `brew bundle` with the shared file, then with `Brewfile.<machine type>` if that file exists. Add a package and record it in the right file with the shell helpers from `.zshrc`:
+
+```bash
+brew-add ripgrep                   # shared Brewfile
+brew-add-work <formula>            # work overlay
+brew-add-personal spotify --cask   # personal overlay
+```
+
+### Stow ignore rules
+
+GNU Stow reads `.stow-local-ignore`. It skips `.DS_Store`, `.git`, `scripts`, `README.md`, `nvim.log`, `Brewfile*`, `.config/raycast`, and several `.claude/` runtime files. Add a pattern there when a file in the repo should not link into `$HOME`.
+
+### Prek pre-commit hooks
+
+`.pre-commit-config.yaml` is run by `prek`, a pre-commit replacement.
+
+```bash
+prek install                 # install the git hook
+prek run --all-files         # run every hook on the repo
+```
+
+Hooks: gitleaks (secret scanning), check-added-large-files, check-merge-conflict, detect-private-key, end-of-file-fixer, trailing-whitespace, check-yaml, and shellcheck on `.sh` files.
 
 ## Customization
 
@@ -458,12 +496,15 @@ fi
 
 ### Excluded Files
 
-The following files are automatically excluded from git:
+The following files are excluded from git by `.gitignore`:
 - `~/.config/shell/personal.env` - Personal details and machine type
 - `~/.config/shell/personal.nu` - Nushell personal vars (when used)
 - `~/.zsh_local_rc` - Machine-specific configurations
-- OS-specific files (`.DS_Store`, etc.)
-- Cache and temporary files
+- `.config/git/allowed_signers` - Signing keys
+- `.claude/` - Agent config, kept in a separate private repo
+- `.config/tmux/plugins/` - TPM plugin clones, installed by `setup.sh`
+- OS-specific files (`.DS_Store`, `Thumbs.db`)
+- Cache, temporary, and virtual environment files
 
 ### Personal Information
 
@@ -476,7 +517,7 @@ The following files are automatically excluded from git:
 ### Setup Issues
 
 ```bash
-# Re-run setup if needed (safe for fonts/WezTerm; preserves non-empty ~/.zsh_local_rc)
+# Re-run setup if needed (safe for fonts; preserves non-empty ~/.zsh_local_rc)
 ./scripts/setup.sh
 
 # Check if personal config exists
